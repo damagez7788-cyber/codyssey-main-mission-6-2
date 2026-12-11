@@ -51,3 +51,24 @@ tests는 표준 urllib로 실제 임시 서버를 열어 생성·상세·수정�
 
 참고: https://fastapi.tiangolo.com/advanced/templates/ · https://docs.sqlalchemy.org/en/20/orm/quickstart.html
 외부 배포·코디세이 공식 평가 요청은 별도 단계입니다.
+
+## SSR 요청에서 DB까지 이어지는 과정
+
+브라우저에서 /notes/new를 GET하면 200 응답으로 Jinja 양식을 받습니다. 양식에는 CSRF 토큰과 제목·내용·상태가 있습니다. POST의 URL 인코딩된 본문 → FastAPI Form()에서 각 이름·값 읽기 → web.csrf_check → 서비스 입력 검증 → 저장소 → 세션 커밋 → 303 Location → 브라우저의 새 GET 순으로 처리합니다. 303은 폼 저장을 다시 전송하지 않고 GET으로 결과를 조회하게 하는 선택입니다. 새로고침은 그 GET을 반복합니다. 토큰 없이 직접 POST하면 CSRF 검사가 실패합니다. 없는 노트 ID는 app/main.py의 오류 핸들러에서 error.html과 404로 표시합니다.
+
+| 모델 필드 | 선택 이유 |
+| --- | --- |
+| id | 번호가 바뀌지 않아 상세 URL과 조회의 기본 키로 쓸 수 있음 |
+| title와 content | 목록 검색용 제목은 100자, 상세 본문은 여러 줄을 담는 Text |
+| status | 진행 흐름의 문자열 값. 허용 값은 서비스에서 검사 |
+| created_at과 updated_at | UTC ISO 문자열로 생성·내용 수정 시점을 확인 |
+
+app/repositories/notes.py에서 list_notes()는 select와 db.scalars로 결과를, get_note()는 db.get으로 선택한 1건을 읽습니다. save()의 add는 신규 객체를 세션에 붙이고, 이미 붙어 있는 기존 객체는 업데이트할 변경을 추적합니다. commit은 그 트랜잭션을 확정하고 refresh는 DB에서 저장된 값을 다시 읽습니다. delete()는 db.delete로 삭제 예정 표시 후 commit으로 반영합니다. 라우터는 HTTP와 화면 전환, services는 길이·허용 상태 같은 업무 규칙, repositories는 SQLAlchemy 접근을 맡습니다. 모두 라우터에 모으면 새 API에서도 검증을 다시 구현해 HTML과 API의 동작이 달라지거나, DB 없이 검증만 시험하기 어려워집니다.
+
+| 이후 요구 | 바뀌는 부분과 유지되는 부분 |
+| --- | --- |
+| 다른 DB | DATABASE_URL과 드라이버, 스키마 이전을 조정. SQLite 연결용 옵션은 분리하고 저장소를 다시 시험 |
+| 저자 관계 | User 테이블과 notes.user_id FK·인덱스 추가, 기존 노트 소유자 이관. 조회 저장소에 사용자 조건, 서비스에 소유 확인, 템플릿에 표시 추가 |
+| SSR → REST | Form과 Jinja·303 대신 요청/응답 DTO와 JSON·201/204/4xx, 브라우저 화면은 API로 통신. 모델·저장소·검증은 재사용하고 인증 정책은 새 클라이언트에 맞춰 확인 |
+
+서버 시작 후 Uvicorn의 startup complete와 listening 주소를 확인합니다. GET /가 200인지, CRUD는 tests/test_http.py에 있는 실제 HTTP 호출이 데이터 저장 뒤 재시작까지 통과하는지 확인합니다. 기본 SQLite 파일은 DATABASE_URL 미설정 시 app/database.py가 결정하며 파일 목록과 README의 경로를 대조합니다. POST 원시 요청을 시험할 때는 GET에서 쿠키와 토큰을 함께 받은 뒤 form 본문을 보냅니다.
