@@ -1,6 +1,6 @@
 # 서버가 화면을 만드는 학습 노트
 
-강준권 · 코디세이 본과정 6-2 · 작성·실행 지원: 루미짱(Codex).
+강준권 · 코디세이 본과정 6-2.
 
 Python 3.10 이상. FastAPI·Uvicorn·SQLAlchemy·Jinja2·python-multipart만 직접 의존하며 이 패키지의 필수 전이 의존성은 requirements.lock.txt에 고정합니다. ORM은 SQLAlchemy 2.x이며 SQLite 파일을 사용합니다. 단일 Note 모델은 id,title,content,status,created_at,updated_at 6개 필드입니다. 인증·관계는 6-3에서 별도 구현합니다.
 
