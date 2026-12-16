@@ -4,6 +4,34 @@
 
 Python 3.10 이상. FastAPI·Uvicorn·SQLAlchemy·Jinja2·python-multipart만 직접 의존하며 이 패키지의 필수 전이 의존성은 requirements.lock.txt에 고정합니다. ORM은 SQLAlchemy 2.x이며 SQLite 파일을 사용합니다. 단일 Note 모델은 id,title,content,status,created_at,updated_at 6개 필드입니다. 인증·관계는 6-3에서 별도 구현합니다.
 
+## 과제 목표와 확인 위치
+
+아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+
+### 1. 서버가 HTML 화면을 만들어 보내기
+
+서버 렌더링(SSR)은 브라우저가 페이지를 요청하면 서버가 데이터와 HTML 틀을 합쳐 화면을 만들어 보내는 방식입니다. 이 앱은 FastAPI로 요청을 받고 Jinja 템플릿으로 목록과 상세 화면을 만듭니다.
+
+**평가자에게 보여줄 곳**
+
+목록 주소를 요청하는 코드와 목록 화면의 HTML 틀을 보여줍니다. [요청과 화면](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py) · [목록 템플릿](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/templates/list.html)
+
+### 2. 게시글 등록·조회·수정·삭제와 영구 저장
+
+폼을 보내면 서버가 값을 검증하고 SQLite에 저장합니다. 저장 뒤에는 303 응답으로 조회 화면으로 이동시켜 새로고침으로 같은 저장 요청이 반복되는 일을 줄였습니다.
+
+**평가자에게 보여줄 곳**
+
+게시글 등록과 수정·삭제 기록을 보여주고 서버 재시작 뒤에도 글이 남는지 검사한 결과를 확인합니다. [DB 저장 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/repositories/notes.py) · [실제 HTTP 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/evidence/tests.txt#L1-L9)
+
+### 3. 잘못된 입력과 없는 글 안내
+
+제목이나 내용이 조건을 만족하지 않으면 기존 입력을 유지하며 오류를 안내합니다. 존재하지 않는 글 주소에는 404 화면과 돌아갈 곳을 보여줍니다.
+
+**평가자에게 보여줄 곳**
+
+검증 코드와 입력 오류·없는 글 테스트를 가리킵니다. [입력 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/services/notes.py) · [HTTP 테스트 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/tests/test_http.py)
+
 ## 설치·실행
 
 ```sh
