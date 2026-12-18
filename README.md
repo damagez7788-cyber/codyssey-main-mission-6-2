@@ -6,31 +6,80 @@ Python 3.10 이상. FastAPI·Uvicorn·SQLAlchemy·Jinja2·python-multipart만 �
 
 ## 과제 목표와 확인 위치
 
-아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+학습 노트를 하나 작성하고 저장한 뒤 다시 열어 보는 과정을 따라가면 브라우저와 서버, 데이터베이스가 각각 맡은 일을 확인할 수 있습니다.
 
-### 1. 서버가 HTML 화면을 만들어 보내기
+### 1. 노트 상세 화면이 만들어지는 과정
 
-서버 렌더링(SSR)은 브라우저가 페이지를 요청하면 서버가 데이터와 HTML 틀을 합쳐 화면을 만들어 보내는 방식입니다. 이 앱은 FastAPI로 요청을 받고 Jinja 템플릿으로 목록과 상세 화면을 만듭니다.
+노트 제목을 누르면 브라우저가 해당 번호의 노트를 요청합니다. FastAPI의 **라우터**는 주소에 맞는 함수를 찾고, **서비스**는 **저장소**에 노트 조회를 요청합니다. 저장소가 데이터베이스에서 찾은 노트를 돌려주면 서비스가 존재 여부를 확인합니다. 라우터는 노트 내용을 **템플릿**이라는 화면 틀에 넣어 HTML로 돌려줍니다.
 
-**평가자에게 보여줄 곳**
+**구현 내용 및 확인 방법**
 
-목록 주소를 요청하는 코드와 목록 화면의 HTML 틀을 보여줍니다. [요청과 화면](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py) · [목록 템플릿](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/templates/list.html)
+상세 주소를 처리하는 `detail`에서 `service.require`, `notes.get_note` 순서로 따라갑니다. 노트가 있으면 `detail.html`에 내용을 채우고, 없는 번호이면 404 오류와 안내 문구를 돌려줍니다.
 
-### 2. 게시글 등록·조회·수정·삭제와 영구 저장
+**관련 소스코드**
 
-폼을 보내면 서버가 값을 검증하고 SQLite에 저장합니다. 저장 뒤에는 303 응답으로 조회 화면으로 이동시켜 새로고침으로 같은 저장 요청이 반복되는 일을 줄였습니다.
+- [상세 화면 요청 · `app/routers/notes.py` 21~22줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py#L21-L22)
+- [노트 존재 확인 · `app/services/notes.py` 10~13줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/services/notes.py#L10-L13)
+- [번호로 조회 · `app/repositories/notes.py` 9줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/repositories/notes.py#L9)
 
-**평가자에게 보여줄 곳**
+### 2. 화면을 여는 GET과 내용을 바꾸는 POST
 
-게시글 등록과 수정·삭제 기록을 보여주고 서버 재시작 뒤에도 글이 남는지 검사한 결과를 확인합니다. [DB 저장 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/repositories/notes.py) · [실제 HTTP 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/evidence/tests.txt#L1-L9)
+새 노트 화면을 열 때는 빈 양식만 필요합니다. 이때는 정보를 읽는 **GET**을 사용합니다. 저장 버튼을 눌러 새 글을 만들 때는 입력값을 **POST**로 보냅니다. 두 요청을 구분해 주소를 열거나 목록을 새로고침하는 것만으로 글이 바뀌지 않게 했습니다.
 
-### 3. 잘못된 입력과 없는 글 안내
+**구현 내용 및 확인 방법**
 
-제목이나 내용이 조건을 만족하지 않으면 기존 입력을 유지하며 오류를 안내합니다. 존재하지 않는 글 주소에는 404 화면과 돌아갈 곳을 보여줍니다.
+`GET /notes/new`는 작성 양식을 보여주고 `POST /notes`는 글을 저장합니다. 수정도 양식을 여는 요청과 변경 내용을 보내는 요청을 나눴습니다. 삭제는 POST로만 처리합니다.
 
-**평가자에게 보여줄 곳**
+**관련 소스코드**
 
-검증 코드와 입력 오류·없는 글 테스트를 가리킵니다. [입력 검사](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/services/notes.py) · [HTTP 테스트 코드](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/tests/test_http.py)
+- [작성 화면과 저장 · `app/routers/notes.py` 13~20줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py#L13-L20)
+- [수정과 삭제 · `app/routers/notes.py` 23~34줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py#L23-L34)
+- [목록과 검색 양식 · `app/templates/list.html` 1줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/templates/list.html#L1)
+
+### 3. 입력한 제목과 내용이 서버로 전달되는 방법
+
+작성 양식의 칸마다 이름을 붙였습니다. 저장을 누르면 브라우저가 각 이름과 입력값을 함께 보냅니다. 서버에서는 FastAPI의 `Form`으로 제목(`title`), 본문(`content`), 상태(`status`)를 받아 검사합니다.
+
+**구현 내용 및 확인 방법**
+
+제목에 공백만 입력하면 서버는 422 응답과 함께 입력한 내용과 오류 안내를 양식에 다시 표시합니다. 제목은 1~100자, 내용은 1~5,000자이며 상태는 학습 중, 실습 중, 정리 완료 중 하나여야 합니다.
+
+**관련 소스코드**
+
+- [양식의 입력 이름 · `app/templates/form.html` 1줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/templates/form.html#L1)
+- [서버에서 받는 값 · `app/routers/notes.py` 15~19줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py#L15-L19)
+- [입력 검사 · `app/services/notes.py` 5~9줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/services/notes.py#L5-L9)
+- [빈 제목 검사 · `tests/test_http.py` 54줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/tests/test_http.py#L54)
+
+### 4. 저장 후 새로고침해도 글이 한 건만 남는 이유
+
+저장이 성공하면 서버는 303 응답으로 새 노트의 상세 주소를 알려 줍니다. 브라우저는 그 주소를 GET으로 다시 엽니다. 이 순서를 **PRG(Post → Redirect → Get)**라고 합니다. 이제 새로고침하면 마지막 조회만 반복되므로 작성 요청을 다시 보내지 않습니다.
+
+**구현 내용 및 확인 방법**
+
+테스트에서는 저장 후 받은 주소를 여러 번 열고 데이터베이스에 노트가 한 건인지 확인합니다. 이 방식은 결과 화면을 새로고침할 때의 재전송을 막습니다. 저장 버튼을 연속으로 눌러 요청을 두 번 보내는 경우에는 별도 처리가 필요합니다.
+
+**관련 소스코드**
+
+- [저장 후 상세 주소로 이동 · `app/routers/notes.py` 18~22줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/routers/notes.py#L18-L22)
+- [반복 조회 후 건수 확인 · `tests/test_http.py` 47~52줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/tests/test_http.py#L47-L52)
+- [브라우저 확인 기록 · `evidence/browser-checks.md` 3~4줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/evidence/browser-checks.md?plain=1#L3-L4)
+
+### 5. 노트 한 종류로 등록·조회·수정·삭제를 처리한 방법
+
+SQLAlchemy의 **ORM**은 파이썬 객체와 데이터베이스 표의 행을 연결합니다. `Note` 객체 하나가 `notes` 표의 글 한 건입니다. 등록할 때는 새 객체를 만들고, 조회할 때는 번호로 찾습니다. 수정할 때는 찾은 객체의 값을 바꾸고, 삭제할 때는 그 객체를 삭제 대상으로 지정합니다.
+
+**구현 내용 및 확인 방법**
+
+저장소의 `commit`은 변경을 확정하고 `refresh`는 저장된 값을 다시 읽어 옵니다. 테스트에서 작성한 글을 수정한 뒤 같은 주소에서 바뀐 본문을 확인하고, 삭제 후에는 그 주소가 404를 반환하는지 확인합니다.
+
+**관련 소스코드**
+
+- [노트와 표의 연결 · `app/models.py` 7~14줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/models.py#L7-L14)
+- [새 객체와 기존 객체 수정 · `app/services/notes.py` 14~18줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/services/notes.py#L14-L18)
+- [조회·저장·삭제 · `app/repositories/notes.py` 5~11줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/app/repositories/notes.py#L5-L11)
+- [수정과 삭제 확인 · `tests/test_http.py` 55~56줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/tests/test_http.py#L55-L56)
+- [HTTP 자동 검사 기록 · `evidence/tests.txt` 1~9줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-2/blob/main/evidence/tests.txt#L1-L9)
 
 ## 설치·실행
 
